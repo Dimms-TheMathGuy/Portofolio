@@ -262,6 +262,7 @@
           <li><b>Result analysis</b><span>Accuracy by headline type, confidence calibration, model size and speed.</span></li>
           <li><b>End-to-end pipeline</b><span>One class that takes a raw headline and returns each entity with its sentiment.</span></li>
         </ol>
+        <p class="fine"><b>My part:</b> project setup, data exploration and parsing, preprocessing (BIO tags and the headline-level split), the CRF and TF-IDF + SVM baselines, and the FinBERT fine-tuning notebook. A teammate ran it on a GPU and built the BERT models, the result analysis and the end-to-end pipeline.</p>
       </section>
 
       <footer class="case-foot">
@@ -298,7 +299,7 @@
           </section>
           <section class="blk">
             <h4>The result</h4>
-            <p>In the best of several runs, total distance dropped from 2,119.00 to 1,698.57 (−19.84%) and the fleet from 27 to 21 vehicles (−22.2%); that run took 0.42 seconds. All 100 customers are served within capacity and time windows. For reference, the best-known C101 solution uses 10 vehicles and a distance of 828.94; our run is still well above it.</p>
+            <p>In a single run (seed 42), total distance dropped from 2,119.00 to 1,698.57 (−19.84%) and the fleet from 27 to 21 vehicles (−22.2%), in 0.42 seconds. All 100 customers are served within capacity and time windows. For reference, the best-known C101 solution uses 10 vehicles and a distance of 828.94; our run is still well above it.</p>
           </section>
           <section class="blk">
             <h4>What's next</h4>
@@ -317,7 +318,7 @@
           <dl class="kpis">
             <div><dt>&minus;19.84%</dt><dd>total distance</dd></div>
             <div><dt>27 &rarr; 21</dt><dd>vehicles</dd></div>
-            <div><dt>0.42 s</dt><dd>for 50,000 iterations (best of several runs)</dd></div>
+            <div><dt>0.42 s</dt><dd>for 50,000 iterations (one run, seed 42)</dd></div>
           </dl>
         </aside>
       </div>
@@ -544,7 +545,7 @@
       <dl class="facts" data-for="anneal">
         <div><dt>Route distance</dt><dd>2119.00 &rarr; 1698.57</dd></div>
         <div><dt>Vehicles</dt><dd>27 &rarr; 21</dd></div>
-        <div><dt>Compute (best run)</dt><dd>0.42 s</dd></div>
+        <div><dt>Compute (one run)</dt><dd>0.42 s</dd></div>
       </dl>
       <dl class="facts" data-for="iso" hidden>
         <div><dt>Circle, 833 m</dt><dd>2.18 km&sup2;</dd></div>
@@ -572,9 +573,9 @@
     </div>
     <div class="now-grid">
       <article class="now">
-        <p class="meta">Computer vision · self-initiated paper · in progress</p>
+        <p class="meta">Computer vision · self-initiated, team of 3 · synthetic proof of concept done</p>
         <h3>Plane-Aware Three-View Structure from Motion</h3>
-        <p>How accurately three photos recover planar structure, with an error model in cm rather than only reprojection error in pixels, which says little about real-world size. A self-initiated paper, started before my computer vision course.</p>
+        <p>How accurately two or three phone photos recover the real size of a planar surface, with errors in cm rather than only reprojection error in pixels. The first scope is homography-based measurement plus a decision layer (Reliable / Uncertain / Retake). On 432 synthetic renders (12 real targets, virtual ArUco markers, 3 phone camera models), median size error is 2.0% and the decision layer reaches 0.72 macro-F1 on unseen targets. Next: real photos with measured ground truth.</p>
         <div class="now-eq"><span class="tex" data-tex="\min\sum\lVert x-\pi(PX)\rVert^2"></span></div>
       </article>
       <article class="now">
