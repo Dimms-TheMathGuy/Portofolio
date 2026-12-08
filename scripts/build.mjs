@@ -37,8 +37,33 @@ function expandPairs(html) {
   return html.replace(/\[\[([\s\S]*?)\|\|([\s\S]*?)\]\]/g, '<span class="en">$1</span><span class="id" lang="id">$2</span>');
 }
 
-const CAR_CTL = '<div class="car-ctl"><span class="car-count"></span><div class="car-cap" aria-live="polite"></div><div class="car-prog"><i></i></div><div class="car-btns"><button type="button" class="car-prev" aria-label="Previous image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" class="car-next" aria-label="Next image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button></div></div>';
-let body = expandPairs(renderTex(src('index.html'))).replace(/<!--CAR-CTL-->/g, CAR_CTL);
+// Image size from the file header (PNG, WebP), so a new screenshot needs no width/height edit.
+function imageSize(file) {
+  const b = readFileSync(file);
+  if (b.toString('ascii', 1, 4) === 'PNG') return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = b.toString('ascii', 12, 16);
+    if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
+    if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  }
+  return null;
+}
+
+// Carousel slides: drop a slide whose image is not in public/assets yet, and set width/height from the file.
+function resolveSlides(html) {
+  return html.replace(/<figure class="slide[^"]*">[\s\S]*?<\/figure>/g, (fig) => {
+    const m = fig.match(/<img src="assets\/([^"]+)"/);
+    if (!m) return fig;
+    const file = join(root, 'public', 'assets', m[1]);
+    if (!existsSync(file)) { console.warn(`Skipped slide: public/assets/${m[1]} not found.`); return ''; }
+    const size = imageSize(file);
+    return size ? fig.replace(/width="\d+" height="\d+"/, `width="${size[0]}" height="${size[1]}"`) : fig;
+  });
+}
+
+const CAR_CTL ='<div class="car-ctl"><span class="car-count"></span><div class="car-cap" aria-live="polite"></div><div class="car-prog"><i></i></div><div class="car-btns"><button type="button" class="car-prev" aria-label="Previous image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" class="car-next" aria-label="Next image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button></div></div>';
+let body = resolveSlides(expandPairs(renderTex(src('index.html')))).replace(/<!--CAR-CTL-->/g, CAR_CTL);
 const css = src('styles.css');
 const js = src('main.js');
 
