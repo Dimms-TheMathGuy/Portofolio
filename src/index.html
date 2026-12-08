@@ -96,8 +96,9 @@
         </div>
 
         <div class="skills">
+          <div class="sk"><h3>LLM engineering</h3><ul class="chips"><li>RAG</li><li>Hybrid retrieval</li><li>Embeddings</li><li>Function calling</li><li>LLM guardrails</li></ul></div>
           <div class="sk"><h3>Programming</h3><ul class="chips"><li>Python</li><li>SQL</li><li>C++</li><li>Dart</li><li>TypeScript</li><li>PHP</li></ul></div>
-          <div class="sk"><h3>ML &amp; NLP</h3><ul class="chips"><li>PyTorch</li><li>Hugging Face</li><li>scikit-learn</li><li>BERT / FinBERT</li><li>NER</li><li>Entity-level sentiment</li><li>Topic modeling</li><li>LLM tool calling</li></ul></div>
+          <div class="sk"><h3>ML &amp; NLP</h3><ul class="chips"><li>PyTorch</li><li>Hugging Face</li><li>scikit-learn</li><li>BERT / FinBERT</li><li>NER</li><li>Entity-level sentiment</li><li>Topic modeling</li></ul></div>
           <div class="sk"><h3>GIS</h3><ul class="chips"><li>PostGIS</li><li>Network isochrones</li><li>OpenStreetMap</li><li>MapLibre GL</li><li>Leaflet</li></ul></div>
           <div class="sk"><h3>Math &amp; statistics</h3><ul class="chips"><li>Bootstrap intervals</li><li>Shrinkage</li><li>Entropy + AHP</li><li>Metaheuristics</li><li>Differential equations</li></ul></div>
           <div class="sk"><h3>Engineering</h3><ul class="chips"><li>FastAPI</li><li>Docker</li><li>pandas</li><li>Flutter</li><li>Git</li></ul></div>
@@ -119,13 +120,100 @@
     <div class="sec-h">
       <p class="kicker">02 · Featured work</p>
       <h2>Case studies</h2>
-      <p class="lede">Each case study follows one project from the problem through the approach and results to what comes next: a spatial data science project, a product already in use, a team platform and an IoT device.</p>
+      <p class="lede">Each case study follows one project from the problem through the approach and results to what comes next: a live product with a grounded AI assistant, a spatial data science project, a team platform and an IoT device.</p>
     </div>
 
-    <!-- ===== 01 StaSIUN ===== -->
-    <article class="case" id="stasiun">
+    <!-- ===== 01 Kaffa ===== -->
+    <article class="case" id="kaffa">
       <header class="case-h">
         <p class="case-no">01</p>
+        <div class="case-t">
+          <p class="meta">Solo developer &amp; founder · AI engineering &amp; full stack · Product · 2026</p>
+          <h3>Kaffa: a learning-management system for Qur'an-memorization pesantren, with a grounded AI assistant</h3>
+          <p class="tags"><span class="tag live"><i class="live-dot" aria-hidden="true"></i>Live on my own VPS</span></p>
+        </div>
+      </header>
+
+      <div class="case-body">
+        <div class="case-text">
+          <section class="blk">
+            <h4>The problem</h4>
+            <p>A pesantren runs a dense daily routine for its students: Qur'an memorization, congregational prayer attendance, grading, discipline. Most of it lives in WhatsApp messages and scattered spreadsheets. Parents can't follow their child's progress, and teachers type the same data in several places. Kaffa gives parents (wali), teachers (ustadz) and admins one system for it.</p>
+          </section>
+          <section class="blk">
+            <h4>Architecture</h4>
+            <ul class="ticks">
+              <li><b>One Flutter 3.41 codebase, three entrypoints:</b> a wali app for parents, an ustadz app for teachers and a web console for admins. Riverpod for state and a plain HTTP client.</li>
+              <li><b>A Python 3.12 backend with no web framework:</b> a standard-library WSGI app with a custom router (about 335 routes). It is a modular monolith, one folder per domain with repository and service layers. Production installs only gunicorn.</li>
+              <li><b>SQLite in WAL mode</b> with 55 versioned migrations. Queries are tenant-scoped and access is scope-based. Session tokens are opaque and stored hashed, passwords use PBKDF2, and login throttling is backed by the database.</li>
+              <li><b>Operations:</b> Caddy (auto-TLS) and systemd services for the API, background jobs and backups. Deploys go by git ref: back up the database, migrate, restart, smoke test. CI on GitHub Actions runs 1,000+ backend and 500+ Flutter tests. Push notifications go through an outbox to FCM, sent by a separate jobs process that takes DB leases.</li>
+              <li><b>Product features:</b> one activity engine for memorization, prayer attendance and assessments; check-in by NFC card or QR code, with manual search when the hardware fails; dashboards from snapshots, so leaderboards stay fast on low-end phones; a scope tree (programs, classes, cross-program groups) with roles per scope, denied by default.</li>
+            </ul>
+          </section>
+          <section class="blk">
+            <h4>AIMAN and RAG</h4>
+            <p>AIMAN is the assistant inside Kaffa. One rule shapes it: the system computes the facts, and the LLM only chooses what to compute or phrases the result.</p>
+            <ul class="ticks">
+              <li><b>Pipeline:</b> validate the input, route by intent, and fetch facts from the services, with a template answer ready as a fallback. Then filter prompt injection and mask student names before any LLM call.</li>
+              <li><b>LLM calls</b> go through a ring of 5 free-tier providers, each with its own timeout. The output is cleaned up before anything else reads it.</li>
+              <li><b>Function calling through a whitelist:</b> the model proposes one read-only call, our code validates and runs it, and the model never sees the raw results.</li>
+              <li><b>Numeric grounding check:</b> every number in the answer must exist in the data, or the answer is dropped. Names are unmasked only after that, and each answer is saved with its source (template, llm or fallback).</li>
+              <li><b>Retrieval baseline:</b> keyword search over a small set of curated notes, top 2 notes capped at about 1,700 characters, plus exact SQL lookup for surah and ayat. Questions about a specific child never go through retrieval; they come from the database.</li>
+              <li><b>Hybrid retrieval:</b> keyword top-k and embedding top-k (Gemini embeddings, stored as normalized float32 BLOBs in SQLite, brute-force cosine), merged with Reciprocal Rank Fusion (k=60) under the same budget. Names are masked before embedding, and a 2-second embedding timeout falls back to the keyword results. It sits behind a feature flag.</li>
+              <li><b>No LangChain and no vector database,</b> on purpose: the pipeline is small, and every safety check stays explicit in our code.</li>
+            </ul>
+            <div class="eq-box"><span class="tex" data-tex="\mathrm{RRF}(d)=\sum_{r\in\{\text{keyword},\,\text{embedding}\}}\frac{1}{60+\mathrm{rank}_r(d)}" data-display></span></div>
+          </section>
+          <section class="blk">
+            <h4>Results and limits</h4>
+            <p>Kaffa runs live on my own VPS. On a hand-labeled golden set of about 40 questions, measured with recall@2 and MRR, hybrid retrieval improved recall over keyword-only. Hybrid retrieval is built and evaluated, and rolling out behind a feature flag. Only retrieval was evaluated; the quality of the LLM's answers has not been formally evaluated, and retrieval quality on Arabic text has not been verified.</p>
+          </section>
+          <section class="blk">
+            <h4>What I'd do next</h4>
+            <p>Kaffa is sized for today's load. The scale-up path is PostgreSQL, more than one server, and AIMAN split into its own service; none of that is done yet. Separately, I've written a design doc for real-time student tracking: BLE tags and gateways feeding a WebGIS, with zone-level presence and exit alerts. A proof of concept with ten students comes first.</p>
+          </section>
+        </div>
+
+        <aside class="case-side">
+          <div class="car" data-car aria-roledescription="carousel" aria-label="Kaffa">
+            <div class="car-track" tabindex="0">
+              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-arch.webp" width="1600" height="1495" alt="Kaffa system architecture: three Flutter apps, Caddy, a Python modular monolith with the AIMAN assistant pipeline, a jobs process and SQLite" loading="lazy"></button><figcaption>System architecture and the AIMAN pipeline</figcaption></figure>
+              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-dashboard.webp" width="440" height="956" alt="Kaffa wali app dashboard" loading="lazy"></button><figcaption>Wali app for parents (demo data)</figcaption></figure>
+              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-discovery.webp" width="440" height="956" alt="Kaffa information board" loading="lazy"></button><figcaption>Information board and events</figcaption></figure>
+            </div>
+            <!--CAR-CTL-->
+          </div>
+          <dl class="kpis">
+            <div><dt>5</dt><dd>free-tier LLM providers in a fallback ring</dd></div>
+            <div><dt>~40</dt><dd>hand-labeled questions for the retrieval eval (recall@2, MRR)</dd></div>
+            <div><dt>1,000+</dt><dd>backend tests in CI, plus 500+ Flutter tests</dd></div>
+          </dl>
+        </aside>
+      </div>
+
+      <section class="did">
+        <h4>What I did</h4>
+        <ol class="steps">
+          <li><b>AIMAN pipeline</b><span>Designed the assistant so code computes the facts: name masking, a function-calling whitelist and a numeric grounding check around every LLM call.</span></li>
+          <li><b>Hybrid retrieval</b><span>Added embedding search next to keyword search, merged with RRF, and evaluated both on a hand-labeled golden set.</span></li>
+          <li><b>Backend</b><span>A Python modular monolith on the standard library, with SQLite and tenant-scoped access.</span></li>
+          <li><b>Three apps</b><span>Wali, ustadz and console apps from one Flutter codebase.</span></li>
+          <li><b>Deployment</b><span>Caddy, systemd, git-ref deploys with backup, migration and smoke test, and CI on GitHub Actions.</span></li>
+          <li><b>IoT + WebGIS (design doc)</b><span>BLE tracking, gateway coverage and timetable-aware presence, not built yet.</span></li>
+        </ol>
+      </section>
+
+      <footer class="case-foot">
+        <ul class="chips sm"><li>RAG</li><li>Hybrid retrieval</li><li>Embeddings</li><li>Function calling</li><li>LLM guardrails</li><li>Python</li><li>Flutter</li><li>SQLite</li><li>Caddy</li><li>BLE</li><li>WebGIS</li></ul>
+        <span class="note">Client work, so the code is private.</span>
+        <a class="btn solid sm" href="https://kaffa.bakkatul-munawaroh.site/" target="_blank" rel="noopener">Open the product site &#8599;</a>
+      </footer>
+    </article>
+
+    <!-- ===== 02 StaSIUN ===== -->
+    <article class="case" id="stasiun">
+      <header class="case-h">
+        <p class="case-no">02</p>
         <div class="case-t">
           <p class="meta">Team of 5 · Project lead · GIS &amp; spatial data science · Jul–Sep 2026</p>
           <h3>StaSIUN: valuing ad space, tenants and naming rights across 45 Jakarta KRL stations</h3>
@@ -197,77 +285,6 @@
       <footer class="case-foot">
         <ul class="chips sm"><li>Python</li><li>FastAPI</li><li>PostgreSQL + PostGIS</li><li>LDA topic model</li><li>LLM</li><li>OpenStreetMap</li><li>MapLibre GL</li></ul>
         <a class="btn solid sm" href="http://sta-siun.mapid.io/" target="_blank" rel="noopener">Open the live app &#8599;</a>
-      </footer>
-    </article>
-
-    <!-- ===== 02 Kaffa ===== -->
-    <article class="case" id="kaffa">
-      <header class="case-h">
-        <p class="case-no">02</p>
-        <div class="case-t">
-          <p class="meta">Solo · Founder &amp; developer · Product · 2026</p>
-          <h3>Kaffa: a management platform for pesantren</h3>
-          <p class="tags"><span class="tag live"><i class="live-dot" aria-hidden="true"></i>Live at Pesantren Bakkatul Munawaroh</span></p>
-        </div>
-      </header>
-
-      <div class="case-body">
-        <div class="case-text">
-          <section class="blk">
-            <h4>The problem</h4>
-            <p>A pesantren runs a dense daily routine for its students: Quran memorization, congregational prayer attendance, grading, discipline. Most of it lives in WhatsApp messages and scattered spreadsheets. Parents can't follow their child's progress, and teachers type the same data in several places.</p>
-          </section>
-          <section class="blk">
-            <h4>What's built</h4>
-            <ul class="ticks">
-              <li><b>One backend, three apps</b> from one Flutter codebase: a guardian app for parents, a teacher app, and a web console for administrators.</li>
-              <li><b>Multi-tenant by design</b>, with a scope tree (programs, classes, cross-program groups) and roles assigned per scope, so access is denied by default.</li>
-              <li><b>One activity engine</b> reused for memorization, prayer attendance and assessments.</li>
-              <li><b>Check-in by NFC card or QR code</b>, with manual search when the hardware fails.</li>
-              <li><b>Dashboards from snapshots</b>, so leaderboards stay fast on low-end phones.</li>
-            </ul>
-          </section>
-          <section class="blk">
-            <h4>The result</h4>
-            <p>Kaffa is live at Pesantren Bakkatul Munawaroh, covering about 100 students. I built, deployed and maintain it on my own.</p>
-          </section>
-          <section class="blk">
-            <h4>What's next</h4>
-            <p>I've written a design doc for real-time student tracking: BLE tags and gateways feeding a WebGIS, with zone-level presence and exit alerts. A proof of concept with ten students comes first.</p>
-          </section>
-        </div>
-
-        <aside class="case-side">
-          <div class="car" data-car aria-roledescription="carousel" aria-label="Kaffa">
-            <div class="car-track" tabindex="0">
-              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-dashboard.webp" width="440" height="956" alt="Kaffa guardian dashboard" loading="lazy"></button><figcaption>Guardian app (demo data)</figcaption></figure>
-              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-discovery.webp" width="440" height="956" alt="Kaffa information board" loading="lazy"></button><figcaption>Information board and events</figcaption></figure>
-              <figure class="slide"><button class="zoom" type="button"><img src="assets/kaffa-arch.webp" width="1600" height="1477" alt="Kaffa system architecture" loading="lazy"></button><figcaption>System architecture</figcaption></figure>
-            </div>
-            <!--CAR-CTL-->
-          </div>
-          <dl class="kpis">
-            <div><dt>3</dt><dd>apps from one codebase</dd></div>
-            <div><dt>1</dt><dd>pesantren live, about 100 students</dd></div>
-            <div><dt>Solo</dt><dd>design, build and deployment</dd></div>
-          </dl>
-        </aside>
-      </div>
-
-      <section class="did">
-        <h4>What I did</h4>
-        <ol class="steps">
-          <li><b>System design</b><span>Tenants, scopes, roles, and one activity model for every program.</span></li>
-          <li><b>Backend</b><span>A Python modular monolith with a relational database as the single source of truth.</span></li>
-          <li><b>Three apps</b><span>Guardian, teacher and console apps built in Flutter.</span></li>
-          <li><b>Deployment</b><span>Server setup, backups and smoke tests for the live pesantren.</span></li>
-          <li><b>IoT + WebGIS (design doc)</b><span>BLE tracking, gateway coverage and timetable-aware presence, not built yet.</span></li>
-        </ol>
-      </section>
-
-      <footer class="case-foot">
-        <ul class="chips sm"><li>Python</li><li>Flutter</li><li>Relational DB</li><li>VPS</li><li>BLE</li><li>WebGIS</li></ul>
-        <span class="note">Client work, so the code and product site are private.</span>
       </footer>
     </article>
 
